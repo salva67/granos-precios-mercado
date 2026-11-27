@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Granos · Precios y mercado</title>
+<meta name="description" content="Precios de soja, maíz, trigo y girasol en Rosario y Chicago, ventas al exterior y balance mundial.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3c-3 5-3 9 0 13 3-4 3-8 0-13zM9 10c0 5 2 8 6 9 0-4-2-8-6-9zm14 0c-4 1-6 5-6 9 4-1 6-4 6-9zM16 18v11' stroke='%231baf7a' stroke-width='2' fill='none'/></svg>">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="viz-root">
+  <header class="top">
+    <div>
+      <h1>Granos · precios y mercado</h1>
+      <p class="sub" id="updated">Cargando datos…</p>
+    </div>
+    <div class="top-actions">
+      <div class="seg" id="range" role="group" aria-label="Período">
+        <button data-r="180">6M</button><button data-r="365" class="on">1A</button>
+        <button data-r="1095">3A</button><button data-r="0">Todo</button>
+      </div>
+      <button class="icon-btn" id="theme" title="Cambiar tema" aria-label="Cambiar tema">◐</button>
+    </div>
+  </header>
+
+  <section class="cards" id="cards" aria-label="Resumen por grano"></section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 id="det-title">Detalle</h2>
+      <div class="seg" id="tabs" role="tablist" aria-label="Grano"></div>
+    </div>
+    <div class="insight" id="insight"></div>
+    <div class="grid2">
+      <figure class="chart-box wide">
+        <figcaption><b>Precio por mercado</b><span>USD por tonelada</span></figcaption>
+        <div class="legend" id="lg-precio"></div>
+        <div class="chart" id="ch-precio"></div>
+      </figure>
+      <figure class="chart-box" id="box-captura">
+        <figcaption><b>Captura del precio internacional</b><span>Pizarra Rosario ÷ futuro Chicago</span></figcaption>
+        <div class="chart" id="ch-captura"></div>
+      </figure>
+      <figure class="chart-box">
+        <figcaption><b>Estacionalidad en Rosario</b><span>Desvío del precio mensual frente al promedio del año</span></figcaption>
+        <div class="chart" id="ch-estac"></div>
+      </figure>
+      <figure class="chart-box">
+        <figcaption><b>Ventas al exterior registradas (DJVE)</b><span>Miles de t por mes de embarque · grano</span></figcaption>
+        <div class="legend" id="lg-djve"></div>
+        <div class="chart" id="ch-djve"></div>
+      </figure>
+      <figure class="chart-box" id="box-vol">
+        <figcaption><b>Volumen operado en Chicago</b><span>Contratos por día · primera posición y media de 20 ruedas</span></figcaption>
+        <div class="chart" id="ch-vol"></div>
+      </figure>
+      <figure class="chart-box wide">
+        <figcaption><b>Balance de oferta y demanda (USDA)</b><span>Millones de t · campaña comercial</span></figcaption>
+        <div class="table-wrap" id="tb-balance"></div>
+      </figure>
+      <figure class="chart-box">
+        <figcaption><b>Stock final / consumo mundial</b><span>% · cuanto más bajo, mercado más ajustado</span></figcaption>
+        <div class="chart" id="ch-stock"></div>
+      </figure>
+      <figure class="chart-box">
+        <figcaption><b>Participación en exportaciones mundiales</b><span>% del total · campaña más reciente</span></figcaption>
+        <div class="chart" id="ch-share"></div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Relaciones de precio en Rosario</h2></div>
+    <p class="note">Cuántas toneladas de un grano compra una tonelada de otro. Sirven para comparar márgenes al planificar la siembra.</p>
+    <div class="grid3" id="rel"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Todos los mercados</h2></div>
+    <div class="table-wrap" id="tb-kpis"></div>
+  </section>
+
+  <section class="panel two-col">
+    <div>
+      <h2>Calidad de datos</h2>
+      <ul class="checks" id="checks"></ul>
+    </div>
+    <div>
+      <h2>Fuentes y método</h2>
+      <ul class="sources">
+        <li><b>Pizarra Rosario</b>: Cámara Arbitral de Cereales, Bolsa de Comercio de Rosario. Precio en pesos, entrega inmediata, pago contado. Se pasa a dólares con el mayorista A3500 del BCRA del mismo día; la Cámara usa el BNA comprador, por lo que puede haber diferencias menores. Cuando no hay operaciones se usa el precio estimativo (E). Hasta diciembre de 2023 regían el cepo y los esquemas de "dólar exportador", así que los valores en USD de ese período (y la captura frente a Chicago) están inflados y no son comparables con los actuales.</li>
+        <li><b>Chicago (CBOT / KC)</b>: futuros de primera posición, contrato continuo. Se convierten a USD/t (maíz 39,37 bu/t; soja y trigo 36,74 bu/t). El cambio de posición puede producir saltos.</li>
+        <li><b>DJVE</b>: Declaraciones Juradas de Venta al Exterior, Ministerio de Agricultura. Toneladas registradas por mes de embarque; no son embarques efectivos.</li>
+        <li><b>Balance</b>: USDA FAS, PSD Online. El total mundial es la suma de países.</li>
+        <li><b>Tipo de cambio</b>: BCRA, Comunicación A 3500.</li>
+      </ul>
+      <p class="note" id="pipeline-info"></p>
+    </div>
+  </section>
+  <footer>Información para análisis; no es una recomendación de compra o venta.</footer>
+</div>
+</body>
+</html>
