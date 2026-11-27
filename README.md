@@ -1,7 +1,7 @@
 # Granos · precios y mercado
 
 Proyecto de ingeniería de datos que junta precios, volúmenes y fundamentos de **soja, maíz, trigo y girasol**
-y los publica en un tablero web estático.
+y los publica en un tablero web estático: **https://salva67.github.io/granos-precios-mercado/**
 
 ## Arquitectura
 
