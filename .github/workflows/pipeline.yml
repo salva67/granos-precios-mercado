@@ -2,28 +2,24 @@ name: pipeline-diario
 
 on:
   schedule:
-    - cron: "30 21 * * 1-5"   # 18:30 Argentina, después del cierre de Chicago y la pizarra
+    # 19:17 Argentina (22:17 UTC), días hábiles. Minuto "raro" a propósito: los cron en
+    # punto o y media se encolan más y GitHub los puede demorar varias horas.
+    - cron: "17 22 * * 1-5"
   workflow_dispatch:
-
-permissions:
-  contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: pipeline
   cancel-in-progress: false
 
 jobs:
-  run:
+  datos:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -44,9 +40,31 @@ jobs:
           git diff --cached --quiet || git commit -m "datos $(date -u +%F)"
           git push
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: web
-      - id: deploy
-        uses: actions/deploy-pages@v4
+
+  deploy:
+    needs: datos
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy2.outputs.page_url || steps.deploy1.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
+
+      - id: deploy1
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      # La API de artifacts a veces tarda en ver el artifact recién subido:
+      # se espera y se reintenta una vez antes de dar el deploy por fallido.
+      - if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+
+      - id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v5

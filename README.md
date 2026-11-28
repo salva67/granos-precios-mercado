@@ -55,6 +55,6 @@ El primer `run` hace el backfill de la pizarra desde 2020 (~700 páginas, unos m
 
 ## Despliegue
 
-`.github/workflows/pipeline.yml` corre el pipeline los días hábiles a las 18:30 (Argentina), guarda la capa raw
+`.github/workflows/pipeline.yml` corre el pipeline los días hábiles a las 19:17 (Argentina), guarda la capa raw
 en el repo y publica `web/` en GitHub Pages. El sitio también se puede subir a cualquier hosting estático
 (Netlify, Cloudflare Pages): solo hay que servir la carpeta `web/`.
