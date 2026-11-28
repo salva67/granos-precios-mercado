@@ -6,6 +6,11 @@ on:
     # punto o y media se encolan más y GitHub los puede demorar varias horas.
     - cron: "17 22 * * 1-5"
   workflow_dispatch:
+  # Cambios de código publican solos. Los commits de datos del bot usan GITHUB_TOKEN
+  # y no disparan workflows, así que no hay loop.
+  push:
+    branches: [main]
+    paths: ["pipeline/**", "web/*.html", "web/*.js", "web/*.css", ".github/workflows/**", "requirements.txt"]
 
 concurrency:
   group: pipeline

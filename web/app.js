@@ -137,14 +137,33 @@ function renderEstac(c) {
   }), true);
 }
 
+/* Campañas DJVE de grano a mostrar: la última cerrada + las que siguen sumando registros */
+const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+  "septiembre", "octubre", "noviembre", "diciembre"];
+function fechaFuente(s) {        // "27 de Noviembre de 2026" -> "27/11"
+  const m = /(\d{1,2}) de (\w+) de \d{4}/.exec(s || "");
+  const i = m ? MESES_LARGOS.indexOf(m[2].toLowerCase()) : -1;
+  return i >= 0 ? `${m[1].padStart(2, "0")}/${String(i + 1).padStart(2, "0")}` : "hoy";
+}
+function djveCampanias(c) {
+  const all = D.djve_campania.filter((r) => r.commodity === c && r.producto === "Grano")
+    .sort((a, b) => a.anio_inicio - b.anio_inicio);
+  const cerradas = all.filter((r) => r.estado === "cerrada");
+  const abiertas = all.filter((r) => r.estado !== "cerrada" && r.toneladas > 0);
+  return { cerradas, abiertas, mostrar: [...cerradas.slice(-1), ...abiertas] };
+}
+const mt = (t) => fmt(t / 1e6, t < 5e6 ? 2 : 1) + " Mt";
+const djveRotulo = (r) => r.estado === "cerrada"
+  ? `${campLabel(r.anio_inicio)} · cerrada · ${mt(r.toneladas)}`
+  : `${campLabel(r.anio_inicio)} · ${r.estado} · ${mt(r.toneladas)} al ${fechaFuente(r.fecha_fuente)}`;
+
 function renderDjve(c) {
   const rows = D.djve_mensual.filter((r) => r.commodity === c && r.producto === "Grano");
-  const years = [...new Set(rows.map((r) => r.anio_inicio))].sort().slice(-2);
+  const camps = djveCampanias(c).mostrar, years = camps.map((r) => r.anio_inicio);
   const idx = [...new Set(rows.filter((r) => years.includes(r.anio_inicio)).map((r) => r.mes_idx))].sort((a, b) => a - b);
-  const cols = [color(2), color(1)];
-  const tot = (y) => D.djve_campania.filter((r) => r.commodity === c && r.producto === "Grano" && r.anio_inicio === y)
-    .reduce((a, r) => a + r.toneladas, 0);
-  legend("lg-djve", years.map((y, i) => [`${campLabel(y)} · total ${fmt(tot(y) / 1e6, 1)} Mt`, cols[i]]));
+  const colEstado = { "cerrada": color(2), "en curso": color(1), "anticipada": color(3) };
+  const cols = camps.map((r) => colEstado[r.estado]);
+  legend("lg-djve", camps.map((r, i) => [djveRotulo(r), cols[i]]));
   const label = (i) => MES[(11 + i) % 12];
   chart("ch-djve").setOption(base({
     tooltip: { ...base().tooltip, axisPointer: { type: "shadow" },
@@ -244,11 +263,18 @@ function renderInsight(c) {
     const now = est[m0].desvio_pct, fut = next.reduce((a, r) => a + r.desvio_pct, 0) / 3;
     out.push(`Por estacionalidad, ${MES[next[0].mes - 1]}–${MES[next[2].mes - 1]} promedió <b>${pct(fut - now)}</b> frente a ${MES[m0]} (${est[0].anios} años completos; patrón orientativo, no se cumple todos los años).`);
   }
-  const Y = Math.max(...D.djve_campania.map((r) => r.anio_inicio));
-  const tonDjve = (y) => D.djve_campania.filter((r) => r.commodity === c && r.producto === "Grano" && r.anio_inicio === y)
-    .reduce((a, r) => a + r.toneladas, 0);
-  const [cur, q, p] = [tonDjve(Y), tonDjve(Y - 1), tonDjve(Y - 2)];
-  if (q && p) out.push(`Ventas al exterior de grano (DJVE): campaña ${campLabel(Y - 1)} con <b>${fmt(q / 1e6, 1)} Mt</b> registradas (${pct(100 * (q / p - 1), 0)} vs ${campLabel(Y - 2)}); para ${campLabel(Y)} ${cur ? `ya hay ${fmt(cur / 1e6, 2)} Mt anotadas` : "todavía no hay registros"}.`);
+  const { cerradas, abiertas } = djveCampanias(c);
+  const [p, q] = cerradas.slice(-2);
+  if (q) {
+    let s = `Ventas al exterior de grano (DJVE): la última campaña cerrada, ${campLabel(q.anio_inicio)}, registró <b>${mt(q.toneladas)}</b>`
+      + (p ? ` (${pct(100 * (q.toneladas / p.toneladas - 1), 0)} vs ${campLabel(p.anio_inicio)})` : "") + ".";
+    abiertas.forEach((r) => {
+      s += r.estado === "en curso"
+        ? ` La ${campLabel(r.anio_inicio)} está en curso, con <b>${mt(r.toneladas)}</b> registradas al ${fechaFuente(r.fecha_fuente)}.`
+        : ` Para la ${campLabel(r.anio_inicio)}, cuyos embarques empiezan en ${MESES_LARGOS[(new Date(r.inicio_embarque + "T00:00")).getMonth()]}, ya se anotaron ${mt(r.toneladas)}.`;
+    });
+    out.push(s + " Las campañas abiertas siguen sumando: su total todavía no se compara con el de una cerrada.");
+  }
   const { rows, last } = balanceRows(c);
   const w = rows.find((r) => r.pais === "Mundo" && r.anio_comercial === last), w0 = rows.find((r) => r.pais === "Mundo" && r.anio_comercial === last - 1);
   const ar = rows.find((r) => r.pais === "Argentina" && r.anio_comercial === last), ar0 = rows.find((r) => r.pais === "Argentina" && r.anio_comercial === last - 1);

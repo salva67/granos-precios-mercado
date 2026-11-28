@@ -84,5 +84,14 @@ def test_stock_consumo(warehouse):
     assert v == pytest.approx(25.0)
 
 
+def test_estado_campania_djve(warehouse):
+    # trigo 2025/26 embarca dic-2025 a nov-2026; maíz 2025/26 arranca en mar-2026
+    r = dict(warehouse.execute("""SELECT commodity, (inicio_embarque, fin_embarque, estado)
+                                  FROM mart_djve_campania""").fetchall())
+    assert r["trigo"][:2] == (date(2025, 12, 1), date(2026, 11, 1))
+    assert r["maiz"][0] == date(2026, 3, 1)
+    assert r["trigo"][2] in ("cerrada", "en curso")
+
+
 def test_calidad_sin_errores(warehouse):
     assert not [c for c in transform.quality(warehouse) if c["nivel"] == "error"]

@@ -5,3 +5,4 @@ data/warehouse.duckdb
 data/warehouse.duckdb.wal
 .netlify/
 .claude/
+linkedin/

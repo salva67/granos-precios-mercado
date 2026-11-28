@@ -8,7 +8,7 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-from .config import COMMODITIES, RAW, WAREHOUSE, WEB_DATA, YAHOO_SYMBOLS
+from .config import COMMODITIES, DJVE_CAMPAIGN_START, RAW, WAREHOUSE, WEB_DATA, YAHOO_SYMBOLS
 
 log = logging.getLogger(__name__)
 SQL_DIR = Path(__file__).parent / "sql"
@@ -19,6 +19,9 @@ def build(con: duckdb.DuckDBPyConnection) -> None:
     con.register("map_yahoo_df", pd.DataFrame(
         [{"symbol": s, **v} for s, v in YAHOO_SYMBOLS.items()]))
     con.execute("CREATE OR REPLACE TABLE map_yahoo AS SELECT * FROM map_yahoo_df")
+    con.register("map_campania_df", pd.DataFrame(
+        [{"commodity": c, "offset_anio": o, "mes_inicio": m} for c, (o, m) in DJVE_CAMPAIGN_START.items()]))
+    con.execute("CREATE OR REPLACE TABLE map_campania AS SELECT * FROM map_campania_df")
     for f in sorted(SQL_DIR.glob("*.sql")):
         con.execute(f.read_text(encoding="utf-8").replace("{raw}", RAW.as_posix()))
         log.info("modelo %s ok", f.name)

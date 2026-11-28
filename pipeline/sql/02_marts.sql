@@ -97,10 +97,22 @@ SELECT commodity, producto, campania, anio_inicio, mes_embarque,
 FROM stg_djve WHERE NOT acumulado_previo
 GROUP BY ALL;
 
+-- Estado de cada campaña comercial: solo una campaña "cerrada" tiene un total comparable;
+-- "en curso" y "anticipada" (ventas registradas antes del primer mes de embarque) siguen sumando.
 CREATE OR REPLACE TABLE mart_djve_campania AS
-SELECT commodity, producto, campania, anio_inicio, sum(toneladas) AS toneladas,
-       any_value(fecha_fuente) AS fecha_fuente
-FROM stg_djve GROUP BY ALL;
+WITH t AS (
+    SELECT d.commodity, d.producto, d.campania, d.anio_inicio, sum(d.toneladas) AS toneladas,
+           any_value(d.fecha_fuente) AS fecha_fuente,
+           make_date(d.anio_inicio + any_value(m.offset_anio), any_value(m.mes_inicio), 1) AS inicio_embarque
+    FROM stg_djve d JOIN map_campania m USING (commodity)
+    GROUP BY d.commodity, d.producto, d.campania, d.anio_inicio
+)
+SELECT *,
+       CAST(inicio_embarque + INTERVAL 11 MONTH AS DATE) AS fin_embarque,
+       CASE WHEN current_date >= inicio_embarque + INTERVAL 12 MONTH THEN 'cerrada'
+            WHEN current_date >= inicio_embarque THEN 'en curso'
+            ELSE 'anticipada' END AS estado
+FROM t;
 
 -- Oferta y demanda (USDA): balance por país y relación stock/consumo mundial
 CREATE OR REPLACE TABLE mart_balance AS

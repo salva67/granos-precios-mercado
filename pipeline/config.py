@@ -46,6 +46,10 @@ PSD_COUNTRIES = ["Argentina", "Brazil", "United States", "Ukraine", "Russia",
 PSD_ATTRIBUTES = ["Production", "Exports", "Imports", "Ending Stocks",
                   "Domestic Consumption", "Area Harvested", "Yield"]
 
+# Primer mes de embarque de cada campaña comercial "A/A+1" (offset de año, mes), según las
+# tablas DJVE: trigo dic-A a nov-A+1; girasol ene-dic A+1; maíz mar-A+1 a feb-A+2; soja abr-A+1 a mar-A+2.
+DJVE_CAMPAIGN_START = {"trigo": (0, 12), "girasol": (1, 1), "maiz": (1, 3), "soja": (1, 4)}
+
 # DJVE (MAGyP): nombre de fila de la tabla -> clave interna + subproducto
 DJVE_PRODUCTS = {
     "TRIGO PAN": ("trigo", "Grano"),
